@@ -18,7 +18,7 @@ pacman -S make
 ```
 5. Run configure, ensuring the build is 64-bit (otherwise loading 64-bit msdia140.dll will fail)
 ```
-./configure --prefix=/clang64 --host=x86_64-w64-mingw32 CXXFLAGS="-fshort-wchar" CC=clang CXX=clang++ --disable-dependency-tracking
+./configure --disable-dependency-tracking
 ```
 6. Run make
 ```
