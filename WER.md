@@ -56,59 +56,75 @@ Value: 0x0
 
 ## Implementation
 
-### Registry Key Creation Function
+The following code samples will help you to integrate a WER exception callback into your application.
 
-The `createWerRegistryKey()` function handles Windows registry setup:
+### Registry Validation
+
+Before attempting to configure WER callback, call the `DoesRegistryValueExist` and `CheckRuntimeExceptionHelper` helper functions to verify that the correct registry entry exists and has been configured correctly.
 
 ```cpp
-bool createWerRegistryKey(const std::string& dllPath) {
-    const char* registryPath = "SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\RuntimeExceptionHandlerModules";
-    HKEY hKey;
-    
-    // Open/create the registry key under HKEY_CURRENT_USER
-    LONG result = RegCreateKeyExA(HKEY_CURRENT_USER, registryPath, 0, NULL,
-                                  REG_OPTION_NON_VOLATILE, KEY_WRITE, NULL, &hKey, NULL);
+BOOL DoesRegistryValueExist(HKEY hRootKey, LPCWSTR keyPath, LPCWSTR valueName)
+{
+    HKEY hKey = NULL;
+    LSTATUS result = RegOpenKeyExW(hRootKey, keyPath, 0, KEY_READ, &hKey);
     
     if (result != ERROR_SUCCESS) {
-        std::cerr << "Failed to open/create WER registry key. Error: " << result << std::endl;
-        return false;
+        return FALSE;
     }
     
-    // Set the DLL path as a DWORD value with data 0x0
-    DWORD value = 0x0;
-    result = RegSetValueExA(hKey, dllPath.c_str(), 0, REG_DWORD,
-                           reinterpret_cast<const BYTE*>(&value), sizeof(DWORD));
-    
+    result = RegQueryValueExW(hKey, valueName, NULL, NULL, NULL, NULL);
     RegCloseKey(hKey);
+    
     return (result == ERROR_SUCCESS);
+}
+
+BOOL CheckRuntimeExceptionHelper(const std::string& dllPath)
+{
+    const LPCWSTR keyPath = L"SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\RuntimeExceptionHelperModules";
+
+    std::wstring wideDllPath(dllPath.begin(), dllPath.end());
+    WCHAR valueName[2048];
+    swprintf_s(valueName, 2048, wideDllPath.c_str());
+    
+    BOOL exists = DoesRegistryValueExist(HKEY_LOCAL_MACHINE, keyPath, valueName);
+    
+    return exists;
 }
 ```
 
-### WER Integration Setup Function
+### WER Integration Setup
 
 The `setupWerIntegration()` function combines registry setup and Crashpad registration:
 
 ```cpp
-void setupWerIntegration(CrashpadClient& client, const std::string& exeDir) {
-    std::string werDllPath = exeDir + "\\crashpad_wer.dll";
-    
+void setupWerIntegration(crashpad::CrashpadClient& client, const std::string& exeDir) {
+    // Check if WER dll exists
+    std::string werDllPath = exeDir + "\\crashpad_wer.dll";    
     if (!std::filesystem::exists(werDllPath)) {
-        std::cout << "Crashpad WER DLL not found - continuing without WER integration" << std::endl;
+        std::cout << "Crashpad WER DLL not found at: " << werDllPath << " - continuing without WER integration" << std::endl;
         return;
     }
-    
-    // Create registry key for WER integration
-    bool registryCreated = createWerRegistryKey(werDllPath);
+      
+    // Check registry key for WER integration
+    bool registryExists = CheckRuntimeExceptionHelper(werDllPath);
+    if (!registryExists) {
+        std::cout << "Crashpad WER registry key: " << werDllPath << " not found" << std::endl;
+        std::cout << "Create this registry value in HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\RuntimeExceptionHelperModules" << std::endl;
+        std::cout << "Continuing without WER integration" << std::endl;
+        return; 
+    }
     
     // Register WER module with Crashpad
     std::wstring werDllPathW(werDllPath.begin(), werDllPath.end());
     bool moduleRegistered = client.RegisterWerModule(werDllPathW);
     
-    if (registryCreated && moduleRegistered) {
-        std::cout << "Successfully set up WER integration" << std::endl;
-    } else {
-        std::cerr << "WER integration may not work properly" << std::endl;
+    // Report results
+    if (!moduleRegistered) {
+        std::cerr << "Warning: Failed to register WER module with Crashpad - continuing without WER integration" << std::endl;
+        return;
     }
+    
+    std::cout << "Successfully set up WER integration: " << werDllPath << std::endl;
 }
 ```
 
