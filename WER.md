@@ -33,16 +33,13 @@ Crashpad provides built-in WER integration through `crashpad_wer.dll`, which imp
 
 ## Registry Requirements
 
-The `crashpad_wer.dll` must be registered in the Windows registry under one of these keys:
+> [!WARNING]
+> Creating the following registry key requires administrator access and should be done by your application's installer.
 
-### System-Wide (Requires Administrator Privileges)
+The `crashpad_wer.dll` must be registered in the Windows registry at the following location:
+
 ```
 Computer\HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Windows Error Reporting\RuntimeExceptionHandlerModules
-```
-
-### User-Specific (No Admin Required)
-```
-Computer\HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\Windows Error Reporting\RuntimeExceptionHandlerModules
 ```
 
 **Registry Entry Format:**
