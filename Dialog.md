@@ -40,13 +40,13 @@ Here's how you can build Crashpad with support for loading a dialog:
   ```sh
   cd ..\..
   git checkout dialog
-  ``
+  ```
 
   5. Run the build again
 
   ```sh
   .\scripts\build_windows_msvc.ps1
-  ``
+  ```
 
   6. Run the example app. If you did everything correctly, you should see a dialog that looks like this:
 ​
