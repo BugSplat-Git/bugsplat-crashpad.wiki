@@ -56,6 +56,7 @@ Here's how you can build Crashpad with support for loading a dialog:
 
 Once you've successfully built our sample, you can copy the modified Crashpad libraries from `third_party\crashpad\out\win-release` and integrate them into your app.
 ​
+
 Next, to get your dialog to communicate with Crashpad, you'll need to implement the changes shown in our [example dialog](https://github.com/BugSplat-Git/bugsplat-crashpad/blob/a009f9cd15ec57f8f7bd6a2c451f8c76a177b782/src/dialog.cpp#L190-L212). You'll also need to name your dialog `BugSplatCrashpadReporter.exe` and include it in the same directory as `crashpad_handler.exe` so that our forked version of Crashpad can load it.
 
 Finally, you'll need to add `--enable-crash-dialog` to the list of arguments sent to `crashpad_handler.exe` as seen [here](https://github.com/BugSplat-Git/bugsplat-crashpad/blob/a009f9cd15ec57f8f7bd6a2c451f8c76a177b782/src/main.cpp#L130-L133).
